@@ -1,5 +1,6 @@
 # BitTorrent-client-Go
 
+[![CI](https://github.com/Moudjib16/BitTorrent-client-Go/actions/workflows/ci.yml/badge.svg)](https://github.com/Moudjib16/BitTorrent-client-Go/actions/workflows/ci.yml)
 [![Go](https://img.shields.io/badge/Go-1.22%2B-00ADD8?logo=go&logoColor=white)](go.mod)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -97,7 +98,7 @@ sequenceDiagram
   paths and drive letters are rejected, and the final path is checked again to
   make sure it is still inside the download folder. Tracker responses are
   capped at 4 MiB, oversized peer messages are rejected, and every network
-  step has a timeout.
+  step has a timeout. See [SECURITY.md](SECURITY.md) for the full threat model.
 - **Clean cancellation.** Everything runs under one `context`. Ctrl+C, or the
   last piece arriving, cancels it, which closes every open connection and
   stops every worker.
@@ -142,6 +143,21 @@ attempts.
 | `tracker` | 81.9% |
 | `p2p` | 78.5% |
 | `torrentfile` | 77.4% |
+
+### Benchmarks
+
+```sh
+go test -run=^$ -bench=BenchmarkDownload -benchmem ./p2p
+```
+
+4 MiB payload with 256 KiB pieces over loopback TCP (median of 3 runs on
+Windows `386`, AMD Ryzen 5 PRO 6650U, discarding output; allocation counts
+include the in-process fake peers):
+
+| Peers | Time / 4 MiB | Throughput | Alloc / op | Allocs |
+| --- | --- | --- | --- | --- |
+| 1 | 26.6 ms | 157.7 MB/s | 13.0 MiB | 2,158 |
+| 4 | 11.6 ms | 361.7 MB/s | 13.0 MiB | 2,376 |
 
 ## Code layout
 
