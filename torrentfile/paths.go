@@ -12,6 +12,9 @@ import (
 func cleanPath(parts []string) ([]string, error) {
 	var cleaned []string
 	for _, part := range parts {
+		if filepath.IsAbs(part) || filepath.VolumeName(part) != "" || strings.HasPrefix(part, "/") || strings.HasPrefix(part, "\\") {
+			return nil, fmt.Errorf("torrent file path %q is not safe", strings.Join(parts, "/"))
+		}
 		// Some torrents put more than one component in a single string.
 		for _, piece := range strings.FieldsFunc(part, func(r rune) bool {
 			return r == '/' || r == '\\'
