@@ -76,10 +76,12 @@ func (t *Torrent) Download(ctx context.Context, out io.WriterAt, progress func(P
 	}
 
 	stopReporting := make(chan struct{})
-	defer close(stopReporting)
+	var reportWG sync.WaitGroup
 	if progress != nil {
 		report()
+		reportWG.Add(1)
 		go func() {
+			defer reportWG.Done()
 			ticker := time.NewTicker(progressInterval)
 			defer ticker.Stop()
 			for {
@@ -117,6 +119,8 @@ func (t *Torrent) Download(ctx context.Context, out io.WriterAt, progress func(P
 		}(peer)
 	}
 	wg.Wait()
+	close(stopReporting)
+	reportWG.Wait()
 	report()
 
 	if !pm.isDone() {
