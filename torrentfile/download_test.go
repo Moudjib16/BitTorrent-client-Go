@@ -129,6 +129,34 @@ func TestDownloadToFile(t *testing.T) {
 	assertFile(t, output, string(data))
 }
 
+func TestAnnounceFallsBackAcrossTrackers(t *testing.T) {
+	broken := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, "down", http.StatusInternalServerError)
+	}))
+	defer broken.Close()
+
+	working := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		compact := []byte{127, 0, 0, 1, 0x1a, 0xe1} // 127.0.0.1:6881
+		w.Write([]byte("d8:intervali1800e5:peers6:" + string(compact) + "e"))
+	}))
+	defer working.Close()
+
+	torrent := TorrentFile{
+		Announce:     "udp://tracker.example:1337/announce",
+		AnnounceList: []string{"udp://tracker.example:1337/announce", broken.URL, working.URL},
+		InfoHash:     [20]byte{1, 2, 3},
+		Length:       100,
+	}
+
+	resp, err := torrent.announce(context.Background(), [20]byte{4, 5, 6})
+	if err != nil {
+		t.Fatalf("announce failed: %v", err)
+	}
+	if len(resp.Peers) != 1 || resp.Peers[0].Port != 6881 {
+		t.Fatalf("got peers %+v, want 127.0.0.1:6881", resp.Peers)
+	}
+}
+
 // startFakePeer runs a peer that serves one torrent and returns its port.
 func startFakePeer(t *testing.T, infoHash [20]byte, data []byte, pieceLen int64) int {
 	t.Helper()

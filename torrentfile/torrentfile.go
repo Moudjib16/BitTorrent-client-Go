@@ -20,13 +20,14 @@ type File struct {
 
 // TorrentFile holds the pieces of a .torrent file that the client needs.
 type TorrentFile struct {
-	Announce    string
-	InfoHash    [20]byte
-	PieceHashes [][20]byte
-	PieceLength int64
-	Length      int64
-	Name        string
-	Files       []File
+	Announce     string
+	AnnounceList []string
+	InfoHash     [20]byte
+	PieceHashes  [][20]byte
+	PieceLength  int64
+	Length       int64
+	Name         string
+	Files        []File
 }
 
 type bencodeInfo struct {
@@ -85,18 +86,27 @@ func (i *bencodeInfo) splitPieceHashes() ([][20]byte, error) {
 	return hashes, nil
 }
 
-func (bto *bencodeTorrent) announceURL() string {
-	if bto.Announce != "" {
-		return bto.Announce
+func (bto *bencodeTorrent) announceURLs() []string {
+	seen := make(map[string]struct{})
+	var urls []string
+	add := func(u string) {
+		if u == "" {
+			return
+		}
+		if _, ok := seen[u]; ok {
+			return
+		}
+		seen[u] = struct{}{}
+		urls = append(urls, u)
 	}
+
+	add(bto.Announce)
 	for _, tier := range bto.AnnounceList {
-		for _, url := range tier {
-			if url != "" {
-				return url
-			}
+		for _, u := range tier {
+			add(u)
 		}
 	}
-	return ""
+	return urls
 }
 
 func (bto *bencodeTorrent) toTorrentFile(info bencodeInfo) (TorrentFile, error) {
@@ -110,8 +120,8 @@ func (bto *bencodeTorrent) toTorrentFile(info bencodeInfo) (TorrentFile, error) 
 		return TorrentFile{}, fmt.Errorf("torrent has invalid piece length %d", info.PieceLength)
 	}
 
-	announce := bto.announceURL()
-	if announce == "" {
+	announceURLs := bto.announceURLs()
+	if len(announceURLs) == 0 {
 		return TorrentFile{}, fmt.Errorf("torrent has no announce URL")
 	}
 
@@ -146,12 +156,13 @@ func (bto *bencodeTorrent) toTorrentFile(info bencodeInfo) (TorrentFile, error) 
 	}
 
 	return TorrentFile{
-		Announce:    announce,
-		InfoHash:    sha1.Sum(bto.Info),
-		PieceHashes: pieceHashes,
-		PieceLength: info.PieceLength,
-		Length:      length,
-		Name:        info.Name,
-		Files:       files,
+		Announce:     announceURLs[0],
+		AnnounceList: announceURLs,
+		InfoHash:     sha1.Sum(bto.Info),
+		PieceHashes:  pieceHashes,
+		PieceLength:  info.PieceLength,
+		Length:       length,
+		Name:         info.Name,
+		Files:        files,
 	}, nil
 }

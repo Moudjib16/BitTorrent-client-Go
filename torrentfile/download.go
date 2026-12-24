@@ -45,12 +45,9 @@ func (t *TorrentFile) download(ctx context.Context, path string, progress func(p
 		return err
 	}
 
-	response, err := tracker.Announce(ctx, t.Announce, t.InfoHash, peerID, Port, t.Length)
+	response, err := t.announce(ctx, peerID)
 	if err != nil {
-		return fmt.Errorf("announce to tracker: %w", err)
-	}
-	if len(response.Peers) == 0 {
-		return fmt.Errorf("the tracker did not give us any peers")
+		return err
 	}
 
 	writer, cleanup, err := t.openOutput(path)
@@ -69,6 +66,34 @@ func (t *TorrentFile) download(ctx context.Context, path string, progress func(p
 		Name:        t.Name,
 	}
 	return torrent.Download(ctx, writer, progress)
+}
+
+func (t *TorrentFile) announce(ctx context.Context, peerID [20]byte) (*tracker.Response, error) {
+	urls := t.AnnounceList
+	if len(urls) == 0 && t.Announce != "" {
+		urls = []string{t.Announce}
+	}
+
+	var lastErr error
+	for _, u := range urls {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		resp, err := tracker.Announce(ctx, u, t.InfoHash, peerID, Port, t.Length)
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		if len(resp.Peers) == 0 {
+			lastErr = fmt.Errorf("the tracker did not give us any peers")
+			continue
+		}
+		return resp, nil
+	}
+	if lastErr != nil {
+		return nil, fmt.Errorf("announce to tracker: %w", lastErr)
+	}
+	return nil, fmt.Errorf("torrent has no announce URL")
 }
 
 // openOutput creates the file or files we are going to write to. The
