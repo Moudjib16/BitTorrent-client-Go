@@ -26,8 +26,6 @@ A few things are not hardened yet:
 
 - Output file creation does not check for pre-existing symlinks inside the
   download directory.
-- Peer traffic is plaintext (no protocol encryption), and the tracker response
-  is accepted without capping how many peers are spawned if a tracker ignores
-  `numwant=50`.
+- Peer traffic is plaintext (no protocol encryption).
 - There is no checksum verification of existing files on disk because resume
   is not implemented.

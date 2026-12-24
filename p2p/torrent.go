@@ -10,8 +10,13 @@ import (
 	"time"
 )
 
-// progressInterval is how often the status of a download is reported.
-const progressInterval = time.Second
+const (
+	// progressInterval is how often the status of a download is reported.
+	progressInterval = time.Second
+	// maxPeers caps how many peer workers are spawned even if a tracker
+	// ignores numwant and returns a huge list.
+	maxPeers = 50
+)
 
 // Torrent is everything needed to download one torrent.
 type Torrent struct {
@@ -67,12 +72,17 @@ func (t *Torrent) Download(ctx context.Context, out io.WriterAt, progress func(P
 		return true
 	}
 
+	peers := t.Peers
+	if len(peers) > maxPeers {
+		peers = peers[:maxPeers]
+	}
+
 	var connected atomic.Int64
 	report := func() {
 		if progress == nil {
 			return
 		}
-		progress(pm.progress(int(connected.Load()), len(t.Peers)))
+		progress(pm.progress(int(connected.Load()), len(peers)))
 	}
 
 	stopReporting := make(chan struct{})
@@ -99,7 +109,7 @@ func (t *Torrent) Download(ctx context.Context, out io.WriterAt, progress func(P
 	var errMu sync.Mutex
 	var firstErr error
 
-	for _, peer := range t.Peers {
+	for _, peer := range peers {
 		wg.Add(1)
 		go func(p Peer) {
 			defer wg.Done()
