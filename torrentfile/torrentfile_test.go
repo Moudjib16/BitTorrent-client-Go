@@ -4,6 +4,7 @@ import (
 	"crypto/sha1"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -89,5 +90,18 @@ func TestOpenRejectsUnsafeFilePath(t *testing.T) {
 
 	if _, err := Open(path); err == nil {
 		t.Fatal("expected a torrent with a .. path to be rejected")
+	}
+}
+
+func TestOpenRejectsUnsafeTorrentName(t *testing.T) {
+	pieces := strings.Repeat("a", 20)
+	badNames := []string{"..", "../evil", "sub/evil", "/abs"}
+	for _, name := range badNames {
+		info := "d6:lengthi5e4:name" + strconv.Itoa(len(name)) + ":" + name +
+			"12:piece lengthi5e6:pieces20:" + pieces + "e"
+		path := writeTorrent(t, "d8:announce19:http://tracker.test4:info"+info+"e")
+		if _, err := Open(path); err == nil {
+			t.Errorf("expected torrent with name %q to be rejected", name)
+		}
 	}
 }

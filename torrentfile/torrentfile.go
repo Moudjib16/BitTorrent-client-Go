@@ -103,6 +103,9 @@ func (bto *bencodeTorrent) toTorrentFile(info bencodeInfo) (TorrentFile, error) 
 	if info.Name == "" {
 		return TorrentFile{}, fmt.Errorf("torrent has no name")
 	}
+	if _, err := cleanName(info.Name); err != nil {
+		return TorrentFile{}, err
+	}
 	if info.PieceLength <= 0 {
 		return TorrentFile{}, fmt.Errorf("torrent has invalid piece length %d", info.PieceLength)
 	}

@@ -12,7 +12,7 @@ publicly).
 
 | Threat | What the client does | Where |
 | --- | --- | --- |
-| Path traversal in multi-file `.torrent` | Splits each path part on `/` and `\`, rejects `.`, `..`, absolute paths, drive letters and empty paths, then re-checks with `filepath.Rel` that the joined path stays inside the target folder. | `torrentfile/paths.go` |
+| Path traversal in `.torrent` names and paths | Validates `info.name` as a single safe component, splits multi-file paths on `/` and `\`, rejects `.`, `..`, absolute paths, drive letters and empty paths, then re-checks with `filepath.Rel` that joined paths stay inside the target folder. | `torrentfile/paths.go` |
 | Oversized tracker response | Restricts announce URLs to `http`/`https` and wraps the body in `io.LimitReader(..., 4<<20)` (4 MiB) before bencode decoding. Skips invalid IPs and port `0` entries. | `tracker/tracker.go` |
 | Oversized peer wire message | Rejects any message whose length prefix exceeds 16 MiB (`maxMessageSize`) before allocating the read buffer. | `p2p/message.go` |
 | Wrong swarm / spoofed peer | Drops the connection if the handshake does not match `"BitTorrent protocol"` or echoes a different `info_hash`. | `p2p/handshake.go` |
@@ -24,8 +24,6 @@ publicly).
 
 A few things are not hardened yet:
 
-- `info.name` is passed directly to `filepath.Join(dir, t.Name)` in
-  `DownloadToDir` rather than going through `cleanPath`.
 - Output file creation does not check for pre-existing symlinks inside the
   download directory.
 - Peer traffic is plaintext (no protocol encryption), and the tracker response

@@ -49,3 +49,13 @@ func safeJoin(root string, parts []string) (string, error) {
 	}
 	return full, nil
 }
+
+// cleanName makes sure a torrent's top-level name is a single safe path
+// component without separators or traversal segments.
+func cleanName(name string) (string, error) {
+	parts, err := cleanPath([]string{name})
+	if err != nil || len(parts) != 1 || parts[0] != name {
+		return "", fmt.Errorf("torrent name %q is not safe", name)
+	}
+	return name, nil
+}

@@ -28,7 +28,15 @@ func (t *TorrentFile) DownloadToFile(ctx context.Context, path string, progress 
 // DownloadToDir downloads the torrent into dir. Everything is written to a
 // folder inside dir that is named after the torrent.
 func (t *TorrentFile) DownloadToDir(ctx context.Context, dir string, progress func(p2p.Progress)) error {
-	return t.download(ctx, filepath.Join(dir, t.Name), progress)
+	name, err := cleanName(t.Name)
+	if err != nil {
+		return err
+	}
+	target, err := safeJoin(dir, []string{name})
+	if err != nil {
+		return err
+	}
+	return t.download(ctx, target, progress)
 }
 
 func (t *TorrentFile) download(ctx context.Context, path string, progress func(p2p.Progress)) error {
