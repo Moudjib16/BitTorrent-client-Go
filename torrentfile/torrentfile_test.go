@@ -105,3 +105,16 @@ func TestOpenRejectsUnsafeTorrentName(t *testing.T) {
 		}
 	}
 }
+
+func TestOpenRejectsNegativeFileLength(t *testing.T) {
+	pieces := strings.Repeat("a", 20)
+	info := "d5:filesl" +
+		"d6:lengthi-2e4:pathl1:aee" +
+		"d6:lengthi7e4:pathl1:bee" +
+		"e4:name3:dir12:piece lengthi5e6:pieces20:" + pieces + "e"
+	path := writeTorrent(t, "d8:announce19:http://tracker.test4:info"+info+"e")
+
+	if _, err := Open(path); err == nil {
+		t.Fatal("expected a torrent with a negative file length to be rejected")
+	}
+}

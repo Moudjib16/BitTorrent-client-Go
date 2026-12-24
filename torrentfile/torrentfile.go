@@ -119,6 +119,9 @@ func (bto *bencodeTorrent) toTorrentFile(info bencodeInfo) (TorrentFile, error) 
 	var files []File
 	if len(info.Files) > 0 {
 		for _, f := range info.Files {
+			if f.Length < 0 {
+				return TorrentFile{}, fmt.Errorf("torrent file has negative length %d", f.Length)
+			}
 			cleaned, err := cleanPath(f.Path)
 			if err != nil {
 				return TorrentFile{}, err
