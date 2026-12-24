@@ -75,6 +75,9 @@ func (t *TorrentFile) download(ctx context.Context, path string, progress func(p
 // returned writer takes the offset of every byte inside the torrent.
 func (t *TorrentFile) openOutput(path string) (io.WriterAt, func(), error) {
 	if len(t.Files) == 0 {
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			return nil, nil, err
+		}
 		file, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR|os.O_TRUNC, 0644)
 		if err != nil {
 			return nil, nil, err

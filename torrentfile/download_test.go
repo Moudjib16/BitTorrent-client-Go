@@ -67,6 +67,25 @@ func TestOpenOutputRejectsPathTraversal(t *testing.T) {
 	}
 }
 
+func TestOpenOutputCreatesParentDirForSingleFile(t *testing.T) {
+	torrent := TorrentFile{
+		Name:   "file.bin",
+		Length: 5,
+	}
+
+	target := filepath.Join(t.TempDir(), "nested", "dir", "file.bin")
+	writer, cleanup, err := torrent.openOutput(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cleanup()
+
+	if _, err := writer.WriteAt([]byte("hello"), 0); err != nil {
+		t.Fatal(err)
+	}
+	assertFile(t, target, "hello")
+}
+
 // TestDownloadToFile runs the whole thing: tracker announce, peer handshake
 // and the download itself.
 func TestDownloadToFile(t *testing.T) {
