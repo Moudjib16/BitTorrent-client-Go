@@ -158,6 +158,12 @@ func (t *Torrent) downloadPiece(ctx context.Context, c net.Conn, p piece, has bi
 			begin := binary.BigEndian.Uint32(msg.Payload[4:8])
 			block := msg.Payload[8:]
 
+			if pending == 0 {
+				return fmt.Errorf("received unexpected piece block")
+			}
+			if len(block) == 0 {
+				return fmt.Errorf("received empty piece block")
+			}
 			if int(index) != p.index {
 				return fmt.Errorf("got piece %d while downloading piece %d", index, p.index)
 			}

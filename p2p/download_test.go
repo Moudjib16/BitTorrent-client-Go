@@ -289,3 +289,29 @@ func TestDownloadWithoutPeers(t *testing.T) {
 		t.Fatal("expected an error when there are no peers")
 	}
 }
+
+func TestDownloadPieceRejectsEmptyBlock(t *testing.T) {
+	client, server := net.Pipe()
+	defer client.Close()
+	defer server.Close()
+
+	go func() {
+		if _, err := readMessage(server); err != nil {
+			return
+		}
+		payload := make([]byte, 8) // piece 0, begin 0, empty block
+		writeMessage(server, msgPiece, payload)
+	}()
+
+	torrent := Torrent{PieceLength: 8}
+	p := piece{index: 0, length: 8, hash: sha1.Sum(make([]byte, 8))}
+	out, err := os.CreateTemp(t.TempDir(), "piece")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer out.Close()
+
+	if err := torrent.downloadPiece(context.Background(), client, p, newBitfield(1), out); err == nil {
+		t.Fatal("expected an error for an empty piece block")
+	}
+}
