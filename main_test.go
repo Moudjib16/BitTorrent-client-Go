@@ -43,3 +43,15 @@ func TestHumanDuration(t *testing.T) {
 		}
 	}
 }
+
+func TestSmoothSpeed(t *testing.T) {
+	if got := smoothSpeed(0, 1000); got != 1000 {
+		t.Errorf("smoothSpeed(0, 1000) = %v, want 1000", got)
+	}
+	if got := smoothSpeed(1000, 0); got != 700 {
+		t.Errorf("smoothSpeed(1000, 0) = %v, want 700", got)
+	}
+	if got := smoothSpeed(1000, 2000); got != 1300 {
+		t.Errorf("smoothSpeed(1000, 2000) = %v, want 1300", got)
+	}
+}

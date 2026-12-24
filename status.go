@@ -15,6 +15,7 @@ type statusPrinter struct {
 	lastLen   int
 	lastTime  time.Time
 	lastBytes int64
+	speed     float64
 }
 
 func newStatusPrinter() *statusPrinter {
@@ -26,9 +27,9 @@ func (s *statusPrinter) update(p p2p.Progress) {
 	defer s.mu.Unlock()
 
 	now := time.Now()
-	var speed float64
 	if elapsed := now.Sub(s.lastTime).Seconds(); elapsed > 0 {
-		speed = float64(p.BytesDone-s.lastBytes) / elapsed
+		instant := float64(p.BytesDone-s.lastBytes) / elapsed
+		s.speed = smoothSpeed(s.speed, instant)
 	}
 	s.lastTime = now
 	s.lastBytes = p.BytesDone
@@ -37,12 +38,12 @@ func (s *statusPrinter) update(p p2p.Progress) {
 		p.Percent(),
 		humanSize(p.BytesDone),
 		humanSize(p.BytesTotal),
-		humanSize(int64(speed)),
+		humanSize(int64(s.speed)),
 		p.Peers,
 		p.PeersTotal)
 
-	if speed > 1024 && p.BytesDone < p.BytesTotal {
-		left := time.Duration(float64(p.BytesTotal-p.BytesDone)/speed) * time.Second
+	if s.speed > 1024 && p.BytesDone < p.BytesTotal {
+		left := time.Duration(float64(p.BytesTotal-p.BytesDone)/s.speed) * time.Second
 		line += fmt.Sprintf("  eta %s", humanDuration(left))
 	}
 
@@ -82,4 +83,13 @@ func humanDuration(d time.Duration) string {
 	default:
 		return fmt.Sprintf("%ds", seconds)
 	}
+}
+
+// smoothSpeed blends the latest sample with the previous estimate so the
+// display does not drop to 0 B/s between large pieces.
+func smoothSpeed(prev, instant float64) float64 {
+	if prev == 0 {
+		return instant
+	}
+	return 0.3*instant + 0.7*prev
 }
