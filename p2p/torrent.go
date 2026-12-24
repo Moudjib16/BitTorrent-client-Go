@@ -134,6 +134,9 @@ func (t *Torrent) Download(ctx context.Context, out io.WriterAt, progress func(P
 	report()
 
 	if !pm.isDone() {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
 		errMu.Lock()
 		defer errMu.Unlock()
 		if firstErr != nil {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha1"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -313,5 +314,23 @@ func TestDownloadPieceRejectsEmptyBlock(t *testing.T) {
 
 	if err := torrent.downloadPiece(context.Background(), client, p, newBitfield(1), out); err == nil {
 		t.Fatal("expected an error for an empty piece block")
+	}
+}
+
+func TestDownloadReturnsContextCanceled(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	torrent := Torrent{
+		Peers:       []Peer{{IP: net.IPv4(127, 0, 0, 1), Port: 6881}},
+		InfoHash:    [20]byte{1},
+		PieceHashes: [][20]byte{{1}},
+		PieceLength: 4,
+		Length:      4,
+	}
+
+	err := torrent.Download(ctx, nil, nil)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("Download() error = %v, want context.Canceled", err)
 	}
 }
